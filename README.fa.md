@@ -1,4 +1,4 @@
-# dnstt_resolver_probe.py
+# Parallel dnstt resolver probe
 🌐 زبان‌ها: [English](README.md) | [فارسی](README.fa.md)
 
 ابزار **سریع و عمیق** برای تست DNS Resolverها با هدف استفاده در DNSTT  
@@ -30,7 +30,7 @@
 
 وابستگی‌های پایتون (یک‌بار نصب می‌شود):
 ```bash
-pip install dnspython
+pip install dnspython pandas
 ```
 اختیاری، برای خروجی Excel واقعی:
 ```bash
@@ -199,6 +199,47 @@ results/dnstt_<resolver>_<port>.log
 
 در حالت FAST-LITE، مقدار ستون `recommendation` برابر با `UNKNOWN` خواهد بود،  
 به این معنی که سازگاری DNSTT به‌صورت کامل بررسی نشده است.
+
+---
+
+## ابزارهای کمکی اضافی موجود در این ریپازیتوری
+
+این ریپازیتوری همچنین چند اسکریپت و باینری کمکی برای پردازش دسته‌ای و کاربران ویندوز دارد. این فایل‌ها اخیراً اضافه شده‌اند (یا به صورت untracked در git ظاهر می‌شوند). در ادامه توضیحات کوتاهی و مثال‌های استفاده آمده است — توضیحات از روی نام فایل‌ها استنتاج شده‌اند؛ در صورت تفاوت، آن‌ها را به‌روزرسانی کنید.
+
+- `concate_csv.py`
+  - هدف: اسکریپتی برای ترکیب چند فایل CSV خروجی در یک فایل CSV واحد برای تحلیل آسان‌تر.
+  - مثال استفاده (فرض می‌شود Python 3 نصب است):
+    ```bash
+    python3 concate_csv.py results/*.csv -o combined_results.csv
+    ```
+  - نکته: اگر فایل‌های CSV شما هدر دارند، این اسکریپت باید هدرها را مدیریت کرده و تنها یک سطر هدر نگه دارد. در غیر این صورت، اسکریپت را ویرایش کنید یا از یک pipeline ساده (awk/head) استفاده کنید.
+
+- `split_txt.py`
+  - هدف: تقسیم یک لیست بزرگ رزولور (فایل متنی) به فایل‌های کوچک‌تر تا بتوانید دسته‌ها را به‌صورت موازی یا در چند ماشین پردازش کنید.
+  - مثال استفاده:
+    ```bash
+    python3 split_txt.py sample_dns_list.txt --chunk-size 200 --out-dir chunks
+    ```
+  - نتیجه: فایل‌هایی مانند `chunks/part_001.txt`, `chunks/part_002.txt`, ... ایجاد می‌شود.
+
+- `process_dns_chunk.sh`
+  - هدف: اسکریپت شل برای اجرای probe روی یک chunk (تولیدشده توسط `split_txt.py`) و ذخیره خروجی در فایل یا دایرکتوری مشخص. ممکن است فراخوانی `dnstt_resolver_probe.py` را بسته‌بندی و لاگ‌ها را مدیریت کند.
+  - مثال استفاده:
+    ```bash
+    bash process_dns_chunk.sh chunks/part_001.txt results/results_part_001.csv
+    <!-- or just: -->
+    ./process_dns_chunk.sh
+    ```
+  - **حتما قبل از استفاده از این فایل، فراموش نکنید آدرس Tunnel خودتون رو وارد کنید. مثال: `t.dnstt.com`**
+  - نکته: این اسکریپت یک شل اسکریپت است و به شل سازگار با Bash نیاز دارد. در ویندوز از WSL یا Git Bash استفاده کنید.
+
+- `dnstt-client-windows-amd64.exe`
+  - هدف: نسخه ویندوزی باینری `dnstt-client` تا امکان اجرای حالت DEEP روی میزبان‌های ویندوز فراهم شود.
+  - استفاده: هنگام اجرای DEEP در ویندوز، مسیر این فایل را به `--dnstt-client-path` بدهید:
+    ```bash
+    python3 dnstt_resolver_probe.py --dns-list sample_dns_list.txt --run-deep --dnstt-client-path ./dnstt-client-windows-amd64.exe --dnstt-pubkey-file server.pub --dnstt-mode ssh
+    ```
+  - نکتهٔ امنیتی: با باینری‌های دانلودشده یا درج‌شده در مخزن با احتیاط رفتار کنید. اگر این باینری را خودتان نساخته‌اید، منبع آن را قبل از اجرا بررسی کنید.
 
 ---
 
